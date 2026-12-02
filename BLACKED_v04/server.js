@@ -14,7 +14,7 @@ const DIRS = {
   videos:path.join(ROOT,'videos'), original:path.join(ROOT,'videos','original'), processed:path.join(ROOT,'videos','processed'),
   hls:path.join(ROOT,'videos','hls'), thumbs:path.join(ROOT,'thumbnails'), posters:path.join(ROOT,'posters'),
   uploads:path.join(ROOT,'uploads'), pending:path.join(ROOT,'uploads','pending'), completed:path.join(ROOT,'uploads','completed'),
-  players:path.join(ROOT,'players'), public:path.join(ROOT,'public')
+  players:path.join(ROOT,'players'), plugins:path.join(ROOT,'vibrator-plugins'), public:path.join(ROOT,'public')
 };
 Object.values(DIRS).forEach(d=>fs.mkdirSync(d,{recursive:true}));
 
@@ -57,6 +57,44 @@ function autoPlayers(){const found={};const candidates=[
 function mergeDetected(){const existing=loadPlayers(),detected=autoPlayers();let changed=false;for(const [k,v] of Object.entries(detected)){if(!existing[k]){existing[k]=v;changed=true;}}if(changed||!fs.existsSync(PLAYERS_FILE))savePlayers(existing);return existing;}
 mergeDetected();
 
+// BLACKED Vibrator Plugins — local, manually controlled Python process manager.
+const pluginProcesses = new Map();
+const PLUGIN_DIR = DIRS.plugins;
+const MAX_PLUGIN_LOG = 12000;
+function isLoopbackRequest(req) { const ip=String(req.socket.remoteAddress||'').replace(/^::ffff:/,''); return ip==='127.0.0.1'||ip==='::1'; }
+function pluginLocalOnly(req,res,next) {
+  if(!isLoopbackRequest(req)) return res.status(403).json({error:'Plugin controls are available only from this PC.'});
+  const origin=req.get('origin');
+  if(origin){try{if(new URL(origin).host!==req.get('host'))return res.status(403).json({error:'Cross-origin plugin request blocked.'});}catch{return res.status(403).json({error:'Invalid request origin.'});}}
+  else if(req.method!=='GET') return res.status(403).json({error:'A same-origin request is required.'});
+  next();
+}
+function listPythonPlugins(){return fs.readdirSync(PLUGIN_DIR,{withFileTypes:true}).filter(e=>e.isFile()&&e.name.toLowerCase().endsWith('.py')).map(e=>e.name).sort((a,b)=>a.localeCompare(b));}
+function pluginSnapshot(filename){const r=pluginProcesses.get(filename);if(!r)return{filename,status:'stopped',pid:null,startedAt:null,exitCode:null,logs:''};return{filename,status:r.status,pid:r.child&&r.status==='running'?r.child.pid:null,startedAt:r.startedAt,exitCode:r.exitCode,error:r.error||'',logs:r.logs||''};}
+function appendPluginLog(record,chunk){record.logs=(record.logs+String(chunk)).slice(-MAX_PLUGIN_LOG);}
+function resolvePlugin(filename){if(typeof filename!=='string'||!/^[a-zA-Z0-9 _().-]+\.py$/i.test(filename))return null;const target=path.resolve(PLUGIN_DIR,filename);if(path.dirname(target)!==path.resolve(PLUGIN_DIR))return null;try{const st=fs.lstatSync(target);if(!st.isFile()||st.isSymbolicLink())return null;return target;}catch{return null;}}
+function stopPluginProcess(filename){const r=pluginProcesses.get(filename);if(!r||r.status!=='running')return false;r.status='stopping';const child=r.child;if(process.platform==='win32'&&child.pid){const killer=spawn('taskkill',['/PID',String(child.pid),'/T','/F'],{windowsHide:true,stdio:'ignore'});killer.on('error',()=>{try{child.kill();}catch{}});}else{try{child.kill('SIGTERM');}catch{}}setTimeout(()=>{if(r.status==='stopping'){try{child.kill('SIGKILL');}catch{}}},2500).unref();return true;}
+function stopAllPlugins(){for(const name of pluginProcesses.keys())stopPluginProcess(name);}
+app.get('/plugins',(req,res)=>res.send(page('Python Plugins',['<section class="section top plugin-page">','<div class="section-head"><div><div class="eyebrow">LOCAL PYTHON RUNTIME</div><h1>VIBRATOR PLUGINS</h1></div><span id="pluginCount">Loading plugins…</span></div>','<p class="muted">Place your own Python scripts in <code>BLACKED_v04/vibrator-plugins</code>. Start and stop each script here while keeping BLACKED open.</p>','<div class="plugin-notice"><b>Manual launch only.</b> Scripts never start automatically with the server. Only direct <code>.py</code> files in this folder are listed. The server runs on this PC and does not upload or transmit your scripts.</div>','<div id="pluginList" class="plugin-list"><div class="empty">Loading…</div></div>','<div class="plugin-help"><h2>SETUP</h2><ol><li>Copy a Python <code>.py</code> script into the <code>vibrator-plugins</code> folder.</li><li>Keep any required Python packages installed in the Python environment used by BLACKED.</li><li>Refresh this page, then press <b>START</b>.</li><li>Press <b>STOP</b> when you want the script to end.</li></ol><p>Console output is captured below each plugin. <code>windowsHide</code> hides the console window created for the Python process; a script that deliberately opens its own GUI window can still show one.</p></div></section><script src="/static/js/plugins.js"></script>'].join(''))));
+app.use('/api/plugins',pluginLocalOnly);
+app.get('/api/plugins',(req,res)=>{const files=listPythonPlugins();res.json({plugins:files.map(pluginSnapshot),pythonPath:config.pythonPath||process.env.PYTHON_PATH||'python'});});
+app.post('/api/plugins/start',(req,res)=>{
+  const filename=String(req.body.filename||'');const scriptPath=resolvePlugin(filename);
+  if(!scriptPath)return res.status(400).json({error:'Choose a valid .py file located directly inside vibrator-plugins.'});
+  const old=pluginProcesses.get(filename);if(old&&old.status==='running')return res.status(409).json({error:'This plugin is already running.'});
+  const python=String(config.pythonPath||process.env.PYTHON_PATH||'python').trim();
+  const record={child:null,status:'starting',startedAt:new Date().toISOString(),exitCode:null,error:'',logs:''};
+  const child=spawn(python,[scriptPath],{cwd:ROOT,windowsHide:true,shell:false,stdio:['ignore','pipe','pipe']});record.child=child;pluginProcesses.set(filename,record);
+  child.stdout.on('data',d=>appendPluginLog(record,d));child.stderr.on('data',d=>appendPluginLog(record,d));
+  child.on('spawn',()=>{record.status='running';appendPluginLog(record,'[BLACKED] Started '+filename+'\n');});
+  child.on('error',e=>{record.status='error';record.error=e.message;appendPluginLog(record,'[ERROR] '+e.message+'\n');});
+  child.on('close',(code,signal)=>{record.exitCode=code;record.status=record.status==='stopping'?'stopped':(code===0?'stopped':'error');appendPluginLog(record,'\n[BLACKED] Process ended. Exit code: '+code+'; signal: '+signal+'\n');});
+  res.json({ok:true,plugin:pluginSnapshot(filename)});
+});
+app.post('/api/plugins/stop',(req,res)=>{const filename=String(req.body.filename||'');if(!resolvePlugin(filename))return res.status(400).json({error:'Invalid plugin filename.'});const r=pluginProcesses.get(filename);if(!r||r.status!=='running')return res.status(409).json({error:'This plugin is not currently running.'});stopPluginProcess(filename);res.json({ok:true,plugin:pluginSnapshot(filename)});});
+app.post('/api/plugins/clear-log',(req,res)=>{const filename=String(req.body.filename||'');const r=pluginProcesses.get(filename);if(!r)return res.status(404).json({error:'Plugin has no process record.'});r.logs='';res.json({ok:true});});
+
+
 const storage=multer.diskStorage({destination:(req,file,cb)=>cb(null,file.fieldname==='thumbnail'?DIRS.pending:DIRS.original),filename:(req,file,cb)=>cb(null,`${Date.now()}-${Math.random().toString(36).slice(2,8)}${path.extname(file.originalname).toLowerCase()}`)});
 const upload=multer({storage,limits:{fileSize:100*1024*1024*1024,files:2},fileFilter:(req,file,cb)=>{if(file.fieldname==='video')return cb(null,/\.(mp4|mkv|webm|mov|avi|m4v|ts|mts|m2ts)$/i.test(file.originalname));if(file.fieldname==='thumbnail')return cb(null,/\.(jpg|jpeg|png|webp)$/i.test(file.originalname));cb(null,false);}});
 function run(cmd,args,onLine){return new Promise((resolve,reject)=>{const p=spawn(cmd,args,{windowsHide:true});let out='',err='';p.stdout.on('data',d=>{out+=d;if(onLine)onLine(String(d));});p.stderr.on('data',d=>{err+=d;if(onLine)onLine(String(d));});p.on('error',reject);p.on('close',code=>code===0?resolve({out,err}):reject(new Error(err||`Exit code ${code}`)));});}
@@ -67,7 +105,7 @@ function setStatus(id,status,step,error=''){db.prepare('UPDATE videos SET proces
 async function processVideo(id,{hls=false,thumbSecond=null,forceThumb=false}={}){const row=db.prepare('SELECT * FROM videos WHERE id=?').get(id);if(!row)return;try{setStatus(id,'processing','Reading video metadata');const file=path.join(DIRS.original,row.filename);const meta=await probe(file);let thumb=row.thumbnail||null;if(forceThumb||!thumb){setStatus(id,'processing','Generating thumbnail');thumb=await makeThumbnail(file,id,thumbSecond===null?(config.thumbnailSecond||3):thumbSecond);}let hlsPath=row.hls||null;if(hls){setStatus(id,'processing','Encoding HLS');hlsPath=await makeHls(file,id);}db.prepare(`UPDATE videos SET duration=?,width=?,height=?,codec=?,container=?,size_bytes=?,thumbnail=?,hls=?,processing_status='ready',processing_step='Ready',processing_error='',updated_at=CURRENT_TIMESTAMP WHERE id=?`).run(meta.duration,meta.width,meta.height,meta.codec,meta.container,meta.size_bytes,thumb,hlsPath,id);}catch(e){setStatus(id,'error','Failed',String(e.message||e));}}
 function removeTree(p){if(fs.existsSync(p))fs.rmSync(p,{recursive:true,force:true});}
 function card(v){return`<a class="card" href="/video/${v.id}"><div class="thumb">${v.thumbnail?`<img src="${v.thumbnail}" loading="lazy">`:'<div class="no-thumb">NO THUMBNAIL</div>'}<span class="duration">${fmtDuration(v.duration)}</span>${v.favorite?'<span class="fav">★</span>':''}</div><div class="ct"><h3>${esc(v.title)}</h3><p>${esc(v.category||'Uncategorized')} · ${fmtBytes(v.size_bytes)}</p></div></a>`;}
-function page(title,body){return`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} — BLACKED Local</title><link rel="stylesheet" href="/static/css/main.css"></head><body><header class="nav"><a class="brand" href="/"><img src="/logos/wordmarks/blacked-wordmark-wide.png" alt="BLACKED"></a><nav><a href="/">HOME</a><a href="/videos">VIDEOS</a><a href="/categories">CATEGORIES</a><a href="/players">PLAYERS</a><a href="/upload">UPLOAD</a></nav><form class="search" action="/search"><input name="q" placeholder="Search..."><button>⌕</button></form></header><main>${body}</main><footer>BLACKED Local · private local media library</footer></body></html>`;}
+function page(title,body){return`<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc(title)} — BLACKED Local</title><link rel="stylesheet" href="/static/css/main.css"></head><body><header class="nav"><a class="brand" href="/"><img src="/logos/wordmarks/blacked-wordmark-wide.png" alt="BLACKED"></a><nav><a href="/">HOME</a><a href="/videos">VIDEOS</a><a href="/categories">CATEGORIES</a><a href="/players">PLAYERS</a><a href="/plugins">PLUGINS</a><a href="/upload">UPLOAD</a></nav><form class="search" action="/search"><input name="q" placeholder="Search..."><button>⌕</button></form></header><main>${body}</main><footer>BLACKED Local · private local media library</footer></body></html>`;}
 
 app.get('/',(req,res)=>{const latest=db.prepare('SELECT * FROM videos ORDER BY id DESC LIMIT 12').all();const hero=latest[0];res.send(page('Home',`<section class="hero"><div><div class="eyebrow">PRIVATE VIDEO LIBRARY</div><h1>CINEMA, YOUR WAY.</h1><p>Organize, preview and launch your local collection with FFmpeg processing and a player registry.</p><a class="btn" href="/videos">BROWSE LIBRARY</a></div>${hero?`<a class="hero-card" href="/video/${hero.id}"><img src="${hero.thumbnail||'/logos/logo/blacked-square.png'}"><div><span>LATEST</span><b>${esc(hero.title)}</b></div></a>`:''}</section><section class="section"><div class="section-head"><h2>LATEST</h2><a href="/videos">VIEW ALL</a></div><div class="grid">${latest.map(card).join('')||'<div class="empty">No videos yet.</div>'}</div></section>`));});
 app.get('/videos',(req,res)=>{const fav=req.query.favorites==='1';const rows=db.prepare(`SELECT * FROM videos ${fav?'WHERE favorite=1':''} ORDER BY id DESC`).all();res.send(page('Videos',`<section class="section top"><div class="section-head"><h1>VIDEOS</h1><div class="head-actions"><a class="btn ghost" href="/videos?favorites=1">FAVORITES</a><span>${rows.length} item(s)</span></div></div><div class="grid">${rows.map(card).join('')||'<div class="empty">No videos yet.</div>'}</div></section>`));});
@@ -92,4 +130,6 @@ app.post('/api/players/toggle',(req,res)=>{const all=loadPlayers(),id=String(req
 app.post('/api/players/delete',(req,res)=>{const all=loadPlayers(),id=String(req.body.id||'');if(!all[id])return res.status(404).json({error:'Player not found'});delete all[id];savePlayers(all);res.json({ok:true});});
 app.get('/api/play/:id/:player',(req,res)=>{const v=db.prepare('SELECT * FROM videos WHERE id=?').get(req.params.id);if(!v)return res.status(404).send('Video not found');if(req.params.player==='browser')return res.redirect(`/video/${v.id}`);const p=loadPlayers()[req.params.player];if(!p||p.enabled===false)return res.status(404).send('Player not configured');const video=path.resolve(path.join(DIRS.original,v.filename));if(!fs.existsSync(p.path))return res.status(404).send(`Configured player executable not found: ${esc(p.path)}`);const args=(p.args||['{video}']).map(a=>String(a).replaceAll('{video}',video));try{if(p.type==='python'){spawn(p.path,args,{detached:true,stdio:'ignore',windowsHide:false}).unref();}else{spawn(p.path,args,{detached:true,stdio:'ignore',windowsHide:false}).unref();}res.redirect(`/video/${v.id}`);}catch(e){res.status(500).send(esc(e.message));}});
 
-app.listen(PORT,()=>console.log(`BLACKED Local v0.4 running at http://localhost:${PORT}`));
+const server=app.listen(PORT,'127.0.0.1',()=>console.log('BLACKED Local v0.5 running at http://localhost:'+PORT));
+function shutdown(){stopAllPlugins();server.close(()=>{try{db.close();}catch{}process.exit(0);});setTimeout(()=>process.exit(0),3500).unref();}
+process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);

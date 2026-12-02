@@ -63,3 +63,21 @@ Then open `http://localhost:3000`.
 The supplied assets remain isolated under `logos-trademarks/`:
 - `wordmarks/blacked-wordmark-wide.png`
 - `logo/blacked-square.png`
+
+
+## BLACKED Vibrator Plugins (v0.5)
+
+BLACKED can manually launch and stop your own local Python scripts while the website remains open.
+
+1. Put your `.py` scripts directly inside `vibrator-plugins/`.
+2. Start BLACKED with `npm start` and open `http://localhost:3000/plugins`.
+3. Press **START** beside a script to launch it, or **STOP** to terminate it.
+4. The page displays each process state and its recent console output.
+
+### Python interpreter
+
+The default interpreter command is `python`. If needed, set `pythonPath` in `config.json` to the full path of your `python.exe`, for example `C:\\Users\\YourName\\AppData\\Local\\Programs\\Python\\Python311\\python.exe`.
+
+Plugin scripts are intentionally excluded from Git by the root `.gitignore`; keep your private scripts on your own PC. Only direct `.py` files in `vibrator-plugins/` are discoverable. The plugin API is restricted to loopback requests, and the server binds to `127.0.0.1`.
+
+**Note:** hidden-window mode suppresses the Python console window, not GUI windows intentionally opened by a script. Python dependencies must already be installed in the selected interpreter environment.
