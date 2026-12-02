@@ -1,0 +1,22 @@
+{
+  "vlc": {
+    "name": "VLC",
+    "type": "exe",
+    "path": "C:\\Program Files\\VideoLAN\\VLC\\vlc.exe",
+    "args": [
+      "{video}"
+    ],
+    "enabled": true,
+    "autoDetected": true
+  },
+  "media_player_classic": {
+    "name": "Media Player Classic",
+    "type": "exe",
+    "path": "C:\\Program Files (x86)\\K-Lite Codec Pack\\MPC-HC64\\mpc-hc64.exe",
+    "args": [
+      "{video}"
+    ],
+    "enabled": true,
+    "autoDetected": true
+  }
+}

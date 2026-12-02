@@ -1,0 +1,9 @@
+{
+  "name":"blacked-local",
+  "version":"0.4.0",
+  "private":true,
+  "description":"Advanced local cinematic video library with FFmpeg processing, thumbnails, HLS and a JSON external-player registry.",
+  "main":"server.js",
+  "scripts":{"start":"node server.js","dev":"node --watch server.js"},
+  "dependencies":{"better-sqlite3":"^11.7.0","express":"^5.1.0","multer":"^2.0.2"}
+}

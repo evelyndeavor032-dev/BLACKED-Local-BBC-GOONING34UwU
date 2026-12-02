@@ -1,0 +1,10 @@
+{
+  "port": 3000,
+  "ffmpegPath": "",
+  "ffprobePath": "",
+  "autoHls": false,
+  "hlsSegmentSeconds": 6,
+  "hlsPreset": "veryfast",
+  "hlsCrf": 23,
+  "thumbnailSecond": 3
+}

@@ -1,0 +1,65 @@
+# BLACKED Local v0.4
+
+A local Node.js + SQLite cinematic video library with FFmpeg processing and an explicit external-player registry.
+
+## v0.4 additions
+- JSON player registry with stable IDs such as `vlc` and `media_player_classic`
+- Automatic Windows detection, including K-Lite Codec Pack MPC-HC64
+- Add/edit/enable/disable/delete player entries from the Players page
+- Player arguments support `{video}` replacement
+- Python player entries are supported by pointing `path` at the Python interpreter and putting the script in `args`
+- Drag-and-drop upload UI
+- Optional custom thumbnail upload
+- Processing status polling
+- Video metadata editor
+- Favorites
+- Regenerate thumbnail at a chosen timestamp
+- Generate/rebuild HLS per video
+- Delete video + generated HLS + thumbnails
+- Optional automatic HLS via `config.json`
+
+## Player registry
+`players/players.json` intentionally uses one object per player:
+
+```json
+{
+  "vlc": {
+    "name": "VLC",
+    "type": "exe",
+    "path": "C:\\Program Files\\VideoLAN\\VLC\\vlc.exe",
+    "args": ["{video}"],
+    "enabled": true,
+    "autoDetected": true
+  },
+  "media_player_classic": {
+    "name": "Media Player Classic",
+    "type": "exe",
+    "path": "C:\\Program Files (x86)\\K-Lite Codec Pack\\MPC-HC64\\mpc-hc64.exe",
+    "args": ["{video}"],
+    "enabled": true,
+    "autoDetected": false
+  }
+}
+```
+
+The same video can be opened with any enabled player at playback time. Uploading a video never locks it to a player.
+
+## FFmpeg
+Install Node.js and FFmpeg. Make `ffmpeg` and `ffprobe` available on PATH, or set absolute paths in `config.json`.
+
+Run:
+
+```bat
+npm install
+npm start
+```
+
+Then open `http://localhost:3000`.
+
+## HLS
+`autoHls: false` is recommended for normal imports because HLS transcoding is CPU- and storage-intensive. Individual videos can be converted from their watch page.
+
+## Logos
+The supplied assets remain isolated under `logos-trademarks/`:
+- `wordmarks/blacked-wordmark-wide.png`
+- `logo/blacked-square.png`

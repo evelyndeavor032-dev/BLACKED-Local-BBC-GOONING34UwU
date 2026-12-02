@@ -1,0 +1,1 @@
+(()=>{const v=document.getElementById('video');if(!v)return;const src=v.dataset.hls;if(src&&window.Hls&&Hls.isSupported()){const h=new Hls();h.loadSource(src);h.attachMedia(v);}else if(src&&v.canPlayType('application/vnd.apple.mpegurl')){v.src=src;}})();
