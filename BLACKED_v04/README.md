@@ -131,3 +131,18 @@ Keep the entire `database-backups` folder. Do not delete old backups just becaus
 To inspect the database, open `database.db` in a SQLite viewer. For the safest inspection, stop BLACKED Local first or open the database read-only. The database stores library metadata and organization; it does not contain the actual video files, thumbnails, or HLS media.
 
 **Permanent development rule:** every future release that changes the database must add an explicit, ordered migration, take and verify a backup before applying it, update the schema version only after the migration succeeds, and never silently downgrade or reset a user's library.
+
+
+## BLACKED Local v0.9 — Additive Theme Catalogue
+
+The theme catalogue introduces a second appearance without replacing the original design.
+
+- **Original** remains the default theme and continues to use the existing `public/css/main.css` file, which is intentionally unchanged.
+- **Inspired** is a new, independently maintained stylesheet at `public/css/blacked-inspired.css`.
+- The shared page template loads both stylesheets; the new theme's selectors are scoped to the Inspired theme so they do not restyle the Original theme.
+- A theme selector is available in the shared navigation.
+- The selected theme is stored in the current browser's local storage and survives page navigation and server restarts.
+- No database migration, media move, poster or thumbnail operation is performed by the theme feature.
+- Upload, Host, plugin runtime, video processing, player registry and existing routes remain functionally unchanged.
+
+The Inspired theme is an original implementation based on broad visual design cues, not a copied proprietary stylesheet. To switch appearances, use the **THEME** selector in the header.
