@@ -111,3 +111,23 @@ Collections and categories are stored in the existing SQLite database. v0.6 adds
 - The existing UPLOAD button, page, form and `/api/upload` workflow are not modified by this feature.
 
 Do not share your local `config.json` file. Keep BLACKED Local bound to localhost unless you add appropriate authentication, HTTPS and deployment security.
+
+
+## BLACKED Local v0.8 — Database Compatibility
+
+The SQLite library is now treated as long-lived user data, separate from the application release.
+
+- The database remains a standard SQLite file at `BLACKED_v04/database.db`. It can be inspected with DB Browser for SQLite, SQLiteStudio, or another SQLite-compatible tool.
+- SQLite's built-in `PRAGMA user_version` records the database schema version. A `schema_migrations` table records applied schema milestones and timestamps.
+- On first startup with an existing v0.6/v0.7 database, BLACKED creates a standalone pre-upgrade snapshot in `BLACKED_v04/database-backups/` before the application's schema initialization runs.
+- Backups are produced with SQLite `VACUUM INTO` and checked with `PRAGMA integrity_check`. If the backup cannot be created and verified, startup stops rather than proceeding with the upgrade.
+- A database stamped with a schema version newer than the running application supports is rejected safely; the application does not lower its version or attempt a downgrade.
+- The personal database, SQLite WAL sidecars, and backup folder are ignored by Git so private library data is not accidentally committed.
+
+### Upgrade and backup notes
+
+Keep the entire `database-backups` folder. Do not delete old backups just because the application has been updated. For a manual backup, stop BLACKED Local first and copy `database.db` together with any relevant local data; the automatic migration snapshot is a standalone database file.
+
+To inspect the database, open `database.db` in a SQLite viewer. For the safest inspection, stop BLACKED Local first or open the database read-only. The database stores library metadata and organization; it does not contain the actual video files, thumbnails, or HLS media.
+
+**Permanent development rule:** every future release that changes the database must add an explicit, ordered migration, take and verify a backup before applying it, update the schema version only after the migration succeeds, and never silently downgrade or reset a user's library.

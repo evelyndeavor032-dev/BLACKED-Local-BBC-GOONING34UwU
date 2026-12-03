@@ -161,3 +161,9 @@ vite.config.ts.timestamp-*
 /BLACKED_v04/vibrator-plugins/**/*.py
 /BLACKED_v04/vibrator-plugins/__pycache__/
 /BLACKED_v04/vibrator-plugins/**/*.pyc
+
+# Private SQLite library and verified database backups
+/BLACKED_v04/database.db
+/BLACKED_v04/database.db-wal
+/BLACKED_v04/database.db-shm
+/BLACKED_v04/database-backups/

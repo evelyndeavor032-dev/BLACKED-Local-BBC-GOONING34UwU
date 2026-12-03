@@ -18,7 +18,12 @@ const DIRS = {
 };
 Object.values(DIRS).forEach(d=>fs.mkdirSync(d,{recursive:true}));
 
-const db = new Database(path.join(ROOT,'database.db'));
+const DATABASE_PATH = path.join(ROOT, 'database.db');
+const DATABASE_BACKUP_DIR = path.join(ROOT, 'database-backups');
+const databaseLifecycle = require('./database-lifecycle');
+const db = new Database(DATABASE_PATH);
+// Protect existing v0.6/v0.7 libraries before any schema initialization runs.
+const databaseStartup = databaseLifecycle.prepareDatabase(db, DATABASE_PATH, DATABASE_BACKUP_DIR);
 db.pragma('journal_mode = WAL');
 db.exec(`CREATE TABLE IF NOT EXISTS videos (
  id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL, filename TEXT NOT NULL, thumbnail TEXT,
@@ -109,6 +114,12 @@ function page(title,body){return`<!doctype html><html><head><meta charset="utf-8
 
 // BLACKED v0.6 Content Manager — separate from the existing upload workflow.
 require('./host-manager')(app, db, {page, esc, fmtDuration, fmtBytes, card, config});
+// Record the schema version only after the application's schema setup succeeds.
+databaseLifecycle.finalizeDatabase(db);
+if (databaseStartup.backup) {
+  console.log('[DATABASE] Pre-migration backup created: ' + databaseStartup.backup.path);
+}
+console.log('[DATABASE] SQLite schema version: ' + databaseLifecycle.CURRENT_SCHEMA_VERSION);
 
 app.get('/',(req,res)=>{const latest=db.prepare('SELECT * FROM videos ORDER BY id DESC LIMIT 12').all();const hero=latest[0];res.send(page('Home',`<section class="hero"><div><div class="eyebrow">PRIVATE VIDEO LIBRARY</div><h1>CINEMA, YOUR WAY.</h1><p>Organize, preview and launch your local collection with FFmpeg processing and a player registry.</p><a class="btn" href="/videos">BROWSE LIBRARY</a></div>${hero?`<a class="hero-card" href="/video/${hero.id}"><img src="${hero.thumbnail||'/logos/logo/blacked-square.png'}"><div><span>LATEST</span><b>${esc(hero.title)}</b></div></a>`:''}</section><section class="section"><div class="section-head"><h2>LATEST</h2><a href="/videos">VIEW ALL</a></div><div class="grid">${latest.map(card).join('')||'<div class="empty">No videos yet.</div>'}</div></section>`));});
 app.get('/videos',(req,res)=>{const fav=req.query.favorites==='1';const rows=db.prepare(`SELECT * FROM videos ${fav?'WHERE favorite=1':''} ORDER BY id DESC`).all();res.send(page('Videos',`<section class="section top"><div class="section-head"><h1>VIDEOS</h1><div class="head-actions"><a class="btn ghost" href="/videos?favorites=1">FAVORITES</a><span>${rows.length} item(s)</span></div></div><div class="grid">${rows.map(card).join('')||'<div class="empty">No videos yet.</div>'}</div></section>`));});
@@ -133,6 +144,6 @@ app.post('/api/players/toggle',(req,res)=>{const all=loadPlayers(),id=String(req
 app.post('/api/players/delete',(req,res)=>{const all=loadPlayers(),id=String(req.body.id||'');if(!all[id])return res.status(404).json({error:'Player not found'});delete all[id];savePlayers(all);res.json({ok:true});});
 app.get('/api/play/:id/:player',(req,res)=>{const v=db.prepare('SELECT * FROM videos WHERE id=?').get(req.params.id);if(!v)return res.status(404).send('Video not found');if(req.params.player==='browser')return res.redirect(`/video/${v.id}`);const p=loadPlayers()[req.params.player];if(!p||p.enabled===false)return res.status(404).send('Player not configured');const video=path.resolve(path.join(DIRS.original,v.filename));if(!fs.existsSync(p.path))return res.status(404).send(`Configured player executable not found: ${esc(p.path)}`);const args=(p.args||['{video}']).map(a=>String(a).replaceAll('{video}',video));try{if(p.type==='python'){spawn(p.path,args,{detached:true,stdio:'ignore',windowsHide:false}).unref();}else{spawn(p.path,args,{detached:true,stdio:'ignore',windowsHide:false}).unref();}res.redirect(`/video/${v.id}`);}catch(e){res.status(500).send(esc(e.message));}});
 
-const server=app.listen(PORT,'127.0.0.1',()=>console.log('BLACKED Local v0.5 running at http://localhost:'+PORT));
+const server=app.listen(PORT,'127.0.0.1',()=>console.log('BLACKED Local v0.8 running at http://localhost:'+PORT));
 function shutdown(){stopAllPlugins();server.close(()=>{try{db.close();}catch{}process.exit(0);});setTimeout(()=>process.exit(0),3500).unref();}
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);
