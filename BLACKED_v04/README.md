@@ -81,3 +81,20 @@ The default interpreter command is `python`. If needed, set `pythonPath` in `con
 Plugin scripts are intentionally excluded from Git by the root `.gitignore`; keep your private scripts on your own PC. Only direct `.py` files in `vibrator-plugins/` are discoverable. The plugin API is restricted to loopback requests, and the server binds to `127.0.0.1`.
 
 **Note:** hidden-window mode suppresses the Python console window, not GUI windows intentionally opened by a script. Python dependencies must already be installed in the selected interpreter environment.
+
+## BLACKED Local v0.6 — Content Manager
+
+The v0.6 Content Manager adds owner-controlled organization for videos already imported into the library.
+
+- Create, rename and delete categories.
+- Existing v0.5 video categories are migrated into the manager on startup.
+- Renaming a category updates the matching video metadata; deleting one moves those videos to Uncategorized.
+- Create weekly, featured, popular and custom collections.
+- Add existing library videos to collections without copying or moving their files.
+- Mark collections as featured to display them on the homepage.
+- Browse collections from the Categories page.
+- The original Upload page, Upload button, upload form, and upload API workflow are intentionally unchanged.
+
+Open **CONTENT MANAGER** in the navigation or visit `http://localhost:3000/manage-content`.
+
+Collections and categories are stored in the existing SQLite database. v0.6 adds tables and does not replace the existing videos table or media files.
