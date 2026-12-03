@@ -23,7 +23,7 @@ module.exports = function installHostManager(app, db, h) {
   function loginPage(message){
     const disabled=!password;
     const body='<section class="section top narrow host-login"><div class="eyebrow">PRIVATE OWNER ACCESS</div><h1>HOST</h1><p class="muted">'+(disabled?'Host access is disabled until you set a password in BLACKED_v04/config.json.':'Sign in with your owner password to manage categories and collections.')+'</p>'+
-      (disabled?'<div class="host-message">Set the hostPassword value in config.json, save the file and restart BLACKED Local.</div>':'<form id="hostLogin" class="upload"><label>HOST PASSWORD<input type="password" name="password" autocomplete="current-password" required autofocus></label><button class="btn">SIGN IN</button></form>')+
+      (disabled?'<div class="host-message">Set the hostPassword value in config.json, save the file and restart BLACKED Local.</div>':'<form id="hostLogin" class="upload" method="post" action="/host/login"><label>HOST PASSWORD<input type="password" name="password" autocomplete="current-password" required autofocus></label><button class="btn">SIGN IN</button></form>')+
       '<p id="hostMessage" class="host-message">'+esc(message||'')+'</p></section>'+(disabled?'':'<script src="/static/js/host.js"></script>');
     return page('Host',body);
   }
