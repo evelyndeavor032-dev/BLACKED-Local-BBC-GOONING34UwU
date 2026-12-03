@@ -1,16 +1,18 @@
 {
   "name": "blacked-local",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
-  "description": "Local SQLite media library with versioned database migrations and automatic pre-migration backups.",
+  "description": "Local SQLite media library with versioned database migrations, automatic backups and an additive theme catalogue.",
   "main": "server.js",
   "scripts": {
     "start": "node server.js",
-    "dev": "node --watch server.js"
+    "dev": "node --watch server.js",
+    "postinstall": "node scripts/copy-plyr.js"
   },
   "dependencies": {
     "better-sqlite3": "^11.7.0",
     "express": "^5.1.0",
-    "multer": "^2.0.2"
+    "multer": "^2.0.2",
+    "plyr": "^3.7.8"
   }
 }
