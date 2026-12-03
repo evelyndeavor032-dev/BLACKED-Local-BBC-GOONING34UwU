@@ -11,7 +11,7 @@ module.exports = function installContentManager(app, db, helpers) {
 
   app.use((req,res,next) => {
     const send=res.send;
-    res.send=function(body){if(typeof body==='string'&&body.includes('</nav>'))body=body.replace('</nav>','<a href="/manage-content">CONTENT MANAGER</a></nav>');return send.call(this,body);};
+    res.send=function(body){if(typeof body==='string'&&body.includes('</nav>'))body=body.replace('</nav>','<a href="/manage-content">CONTENT MANAGER</a></nav>').replace('</head>','<link rel="stylesheet" href="/static/css/content-manager.css"></head>');return send.call(this,body);};
     next();
   });
 
