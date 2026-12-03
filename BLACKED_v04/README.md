@@ -98,3 +98,16 @@ The v0.6 Content Manager adds owner-controlled organization for videos already i
 Open **CONTENT MANAGER** in the navigation or visit `http://localhost:3000/manage-content`.
 
 Collections and categories are stored in the existing SQLite database. v0.6 adds tables and does not replace the existing videos table or media files.
+
+
+## BLACKED Local v0.7 — Host
+
+- The public-facing CONTENT MANAGER navigation entry is removed and replaced by HOST.
+- Set a unique `hostPassword` in `config.json`, restart the server, then sign in at `http://localhost:3000/host`.
+- Host sessions use an HttpOnly, SameSite=Strict cookie and expire after 12 hours. Repeated failed logins are temporarily throttled.
+- Host management API routes require a valid session and loopback/same-origin requests.
+- Create, edit and delete categories; create/delete collections; feature collections on the homepage; and assign existing videos to collections.
+- Existing category/collection data remains in SQLite. Deleting categories sets matching videos to Uncategorized; deleting collections removes only collection membership links.
+- The existing UPLOAD button, page, form and `/api/upload` workflow are not modified by this feature.
+
+Do not share your local `config.json` file. Keep BLACKED Local bound to localhost unless you add appropriate authentication, HTTPS and deployment security.
