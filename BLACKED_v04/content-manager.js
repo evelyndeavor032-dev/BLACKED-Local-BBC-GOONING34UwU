@@ -11,7 +11,7 @@ module.exports = function installContentManager(app, db, helpers) {
 
   app.use((req,res,next) => {
     const send=res.send;
-    res.send=function(body){if(typeof body==='string'&&body.includes('</nav>'))body=body.replace('</nav>','<a href="/manage-content">CONTENT MANAGER</a></nav>').replace('</head>','<link rel="stylesheet" href="/static/css/content-manager.css"></head>');return send.call(this,body);};
+    res.send=function(body){if(typeof body==='string'&&body.includes('</nav>')){body=body.replace('</nav>','<a href="/manage-content">CONTENT MANAGER</a></nav>').replace('</head>','<link rel="stylesheet" href="/static/css/content-manager.css"></head>');if(req.path==='/'&&body.includes('</main>')){const featured=collections().filter(x=>x.is_featured);const block=featured.map(x=>'<a class="category" href="/collection/'+encodeURIComponent(x.slug)+'"><span>'+esc(x.name)+'</span><b>'+x.video_count+'</b></a>').join('');if(block)body=body.replace('</main>','<section class="section"><div class="section-head"><h2>FEATURED COLLECTIONS</h2><a href="/categories">VIEW ALL</a></div><div class="category-grid">'+block+'</div></section></main>');}}return send.call(this,body);};
     next();
   });
 
