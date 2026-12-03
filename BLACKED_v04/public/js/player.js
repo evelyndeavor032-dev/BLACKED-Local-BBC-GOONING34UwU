@@ -28,6 +28,11 @@
     link.rel = 'stylesheet';
     link.href = '/static/vendor/plyr/plyr.css';
     document.head.appendChild(link);
+    const themeSkin = document.createElement('link');
+    themeSkin.id = 'bl-plyr-inspired-skin';
+    themeSkin.rel = 'stylesheet';
+    themeSkin.href = '/static/css/blacked-inspired-plyr.css';
+    document.head.appendChild(themeSkin);
   }
 
   function loadPlyr() {
