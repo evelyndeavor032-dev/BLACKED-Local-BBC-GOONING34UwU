@@ -9,10 +9,11 @@
   function applyTheme(theme) {
     const selected = THEMES.has(theme) ? theme : 'original';
     document.body.dataset.blTheme = selected;
+    document.documentElement.dataset.blTheme = selected;
     try { localStorage.setItem(STORAGE_KEY, selected); } catch (_) {}
     const picker = document.getElementById('blThemeSelect');
     if (picker && picker.value !== selected) picker.value = selected;
-    document.documentElement.dataset.blTheme = selected;
+    document.dispatchEvent(new CustomEvent('bl-theme-change', { detail: { theme: selected } }));
   }
 
   function init() {
