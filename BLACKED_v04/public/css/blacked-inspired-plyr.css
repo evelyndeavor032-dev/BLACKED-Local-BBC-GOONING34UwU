@@ -1,0 +1,65 @@
+/* BLACKED Local — Inspired theme Plyr skin.
+   Plyr's upstream stylesheet is installed locally; these variables and
+   refinements apply only while the Inspired theme is active. */
+body[data-bl-theme="inspired"] .plyr{
+  --plyr-color-main:#e1031f;
+  --plyr-video-control-color:#fff;
+  --plyr-video-control-color-hover:#fff;
+  --plyr-video-control-background-hover:#e1031f;
+  --plyr-video-progress-buffered-background:rgba(255,255,255,.28);
+  --plyr-video-controls-background:linear-gradient(0deg,rgba(0,0,0,.92),rgba(0,0,0,.04));
+  --plyr-tooltip-background:rgba(15,15,15,.96);
+  --plyr-tooltip-color:#fff;
+  --plyr-menu-background:rgba(17,17,17,.98);
+  --plyr-menu-color:#f2f2f2;
+  --plyr-menu-arrow-color:#aaa;
+  --plyr-range-thumb-background:#fff;
+  background:#000;
+  border:1px solid #292929;
+  border-radius:0;
+  box-shadow:0 20px 60px rgba(0,0,0,.45);
+  font-family:Arial,Helvetica,sans-serif;
+}
+body[data-bl-theme="inspired"] .plyr--video .plyr__controls{
+  padding:14px 18px 12px;
+}
+body[data-bl-theme="inspired"] .plyr__control{
+  border-radius:2px;
+}
+body[data-bl-theme="inspired"] .plyr__control:hover,
+body[data-bl-theme="inspired"] .plyr__control[aria-expanded="true"]{
+  background:#e1031f;
+}
+body[data-bl-theme="inspired"] .plyr__control--overlaid{
+  background:#e1031f;
+  box-shadow:0 5px 28px rgba(0,0,0,.45);
+}
+body[data-bl-theme="inspired"] .plyr__control--overlaid:hover{
+  background:#f91834;
+}
+body[data-bl-theme="inspired"] .plyr__progress input[type="range"]{
+  cursor:pointer;
+}
+body[data-bl-theme="inspired"] .plyr__menu__container{
+  border:1px solid #333;
+}
+body[data-bl-theme="inspired"] .plyr__menu__container .plyr__control:hover,
+body[data-bl-theme="inspired"] .plyr__menu__container .plyr__control[aria-checked="true"]{
+  color:#fff;
+}
+body[data-bl-theme="inspired"] .plyr__tooltip{
+  border:1px solid #333;
+}
+body[data-bl-theme="inspired"] .plyr__captions .plyr__caption{
+  background:rgba(0,0,0,.86);
+}
+body[data-bl-theme="inspired"] .plyr:fullscreen,
+body[data-bl-theme="inspired"] .plyr:-webkit-full-screen{
+  border:0;
+  box-shadow:none;
+}
+body[data-bl-theme="inspired"] #blPlayerNotice{
+  margin:8px 0 0;
+  color:#999;
+  font-size:11px;
+}
