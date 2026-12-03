@@ -7,5 +7,6 @@
   "hlsSegmentSeconds": 6,
   "hlsPreset": "veryfast",
   "hlsCrf": 23,
-  "thumbnailSecond": 3
+  "thumbnailSecond": 3,
+  "hostPassword": ""
 }
